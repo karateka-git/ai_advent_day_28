@@ -1,7 +1,7 @@
 package ru.compadre.indexer.llm
 
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.JsonDecodingException
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import ru.compadre.indexer.llm.model.ChatMessage
 import ru.compadre.indexer.llm.model.OllamaChatRequest
@@ -104,7 +104,7 @@ class OllamaLlmClient(
     private fun decodeCompletion(responseBody: String): OllamaChatResponse =
         try {
             json.decodeFromString<OllamaChatResponse>(responseBody)
-        } catch (_: JsonDecodingException) {
+        } catch (_: SerializationException) {
             val jsonLines = responseBody
                 .lineSequence()
                 .map { it.trim() }
