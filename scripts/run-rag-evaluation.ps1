@@ -77,8 +77,7 @@ function Invoke-CliCommand {
 function Remove-LoadingIndicatorArtifacts {
     param([string]$Text)
 
-    $cleaned = $Text -replace "`rОтвет модели\.{0,3}\s*", ""
-    $cleaned = $cleaned -replace "Ответ модели\.{0,3}\s*", ""
+    $cleaned = [regex]::Replace($Text, "Ответ модели\.{0,3}\s*", "")
     return $cleaned.Trim()
 }
 
@@ -86,33 +85,34 @@ function Extract-AnswerBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $answerMarker = "Ответ:"
-    $retrievalMarker = "Retrieval-сводка:"
-    $answerStart = $normalized.IndexOf($answerMarker)
-    if ($answerStart -lt 0) {
-        return $normalized
+    $match = [regex]::Match(
+        $normalized,
+        'Ответ:\s*(.*?)(?:\r?\nRetrieval-сводка:|$)',
+        [System.Text.RegularExpressions.RegexOptions]::Singleline
+    )
+
+    if ($match.Success) {
+        return $match.Groups[1].Value.Trim()
     }
 
-    $afterAnswer = $normalized.Substring($answerStart + $answerMarker.Length).Trim()
-    $retrievalIndex = $afterAnswer.IndexOf($retrievalMarker)
-    if ($retrievalIndex -ge 0) {
-        return $afterAnswer.Substring(0, $retrievalIndex).Trim()
-    }
-
-    return $afterAnswer.Trim()
+    return $normalized
 }
 
 function Extract-RetrievalBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $retrievalMarker = "Retrieval-сводка:"
-    $retrievalStart = $normalized.IndexOf($retrievalMarker)
-    if ($retrievalStart -lt 0) {
-        return ""
+    $match = [regex]::Match(
+        $normalized,
+        'Retrieval-сводка:\s*(.*)$',
+        [System.Text.RegularExpressions.RegexOptions]::Singleline
+    )
+
+    if ($match.Success) {
+        return $match.Groups[1].Value.Trim()
     }
 
-    return $normalized.Substring($retrievalStart + $retrievalMarker.Length).Trim()
+    return ""
 }
 
 function Invoke-AskScenario {
