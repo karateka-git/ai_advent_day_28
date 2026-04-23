@@ -85,33 +85,39 @@ function Extract-AnswerBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $answerMarker = "Ответ:"
-    $retrievalMarker = "Retrieval-сводка:"
-    $answerStart = $normalized.LastIndexOf($answerMarker)
-    if ($answerStart -lt 0) {
-        return $normalized
+    $lines = $normalized -split "\r?\n"
+    $answerIndex = [Array]::LastIndexOf($lines, "Ответ:")
+    if ($answerIndex -lt 0) {
+        return $normalized.Trim()
     }
 
-    $afterAnswer = $normalized.Substring($answerStart + $answerMarker.Length).Trim()
-    $retrievalIndex = $afterAnswer.IndexOf($retrievalMarker)
-    if ($retrievalIndex -ge 0) {
-        return $afterAnswer.Substring(0, $retrievalIndex).Trim()
+    $collected = New-Object System.Collections.Generic.List[string]
+    for ($i = $answerIndex + 1; $i -lt $lines.Length; $i++) {
+        if ($lines[$i] -eq "Retrieval-сводка:") {
+            break
+        }
+        $collected.Add($lines[$i])
     }
 
-    return $afterAnswer.Trim()
+    return ([string]::Join("`n", $collected)).Trim()
 }
 
 function Extract-RetrievalBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $retrievalMarker = "Retrieval-сводка:"
-    $retrievalStart = $normalized.LastIndexOf($retrievalMarker)
-    if ($retrievalStart -lt 0) {
+    $lines = $normalized -split "\r?\n"
+    $retrievalIndex = [Array]::LastIndexOf($lines, "Retrieval-сводка:")
+    if ($retrievalIndex -lt 0) {
         return ""
     }
 
-    return $normalized.Substring($retrievalStart + $retrievalMarker.Length).Trim()
+    $collected = New-Object System.Collections.Generic.List[string]
+    for ($i = $retrievalIndex + 1; $i -lt $lines.Length; $i++) {
+        $collected.Add($lines[$i])
+    }
+
+    return ([string]::Join("`n", $collected)).Trim()
 }
 
 function Invoke-AskScenario {
