@@ -10,6 +10,20 @@
   - `cloud` provider;
 - provider можно явно выбрать через CLI: `--provider local|cloud`.
 
+Итоговый рабочий сценарий:
+
+- `локальные документы -> локальный индекс -> локальный retrieval -> локальная LLM -> ответ`
+
+Что реализовано в текущей версии:
+
+- индекс строится по локальному корпусу;
+- retrieval выполняется локально через `SQLite + cosine similarity`;
+- embeddings строятся через локальный `Ollama`;
+- генерация ответа может идти через:
+  - `local` provider;
+  - `cloud` provider;
+- provider можно явно выбрать через CLI: `--provider local|cloud`.
+
 База проекта была перенесена из `day_22`, а в `day_28` поверх неё добавлен локальный LLM-provider через `Ollama` и переключение provider-а в CLI.
 
 ## Что умеет проект
@@ -24,7 +38,8 @@
   - `plain`
   - `rag`
 - переключать генерацию ответа между `local` и `cloud`;
-- сравнивать ответы и техническое поведение двух provider-ов через evaluation script.
+- сравнивать ответы и техническое поведение двух provider-ов через evaluation script;
+- отдельно сравнивать только `rag-structured` для `local` и `cloud`.
 
 ## Архитектура
 
@@ -166,12 +181,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-manual-check.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\start-manual-check.ps1 -SkipBuild
 ```
 
-### Прямой запуск launcher
-
-```powershell
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat
-```
-
 ## Команды CLI
 
 ```text
@@ -186,12 +195,18 @@ help
 exit
 ```
 
+Если ты уже находишься в корне проекта, то для копируемых команд ниже используется короткий путь:
+
+```powershell
+build\install\ai_advent_day_28\bin\local-document-indexer.bat
+```
+
 ## Примеры использования
 
 ### Полностью локальный plain
 
 ```powershell
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Напиши одно короткое предложение о том, что ты отвечаешь локально." --mode plain --provider local
+build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Напиши одно короткое предложение о том, что ты отвечаешь локально." --mode plain --provider local
 ```
 
 ### Полностью локальный RAG
@@ -199,21 +214,21 @@ exit
 Сначала построить индексы:
 
 ```powershell
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat index --input ./docs/articles/doroshevich --strategy fixed
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat index --input ./docs/articles/doroshevich --strategy structured
+build\install\ai_advent_day_28\bin\local-document-indexer.bat index --input ./docs/articles/doroshevich --strategy fixed
+build\install\ai_advent_day_28\bin\local-document-indexer.bat index --input ./docs/articles/doroshevich --strategy structured
 ```
 
 Затем задать вопрос:
 
 ```powershell
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider local
+build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider local
 ```
 
 ### Сравнение local и cloud на одном вопросе
 
 ```powershell
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider local
-.\build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider cloud
+build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider local
+build\install\ai_advent_day_28\bin\local-document-indexer.bat ask --query "Что говорится об аденских цистернах в тексте «Аден»?" --mode rag --strategy structured --top 3 --provider cloud
 ```
 
 ## Evaluation
@@ -232,18 +247,77 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run-rag-evaluation.ps1 -Proje
 
 - [docs/rag-evaluation.md](/C:/Users/compadre/Downloads/Projects/AiAdvent/day_28/docs/rag-evaluation.md)
 
-По последнему прогону:
+Отдельный точечный прогон только для `rag-structured`:
 
-- `local`: `30/30` успешных сценариев, среднее время около `9.1` сек;
-- `cloud`: сценарии падали с `403 agent_not_active`, поэтому сравнение качества оказалось ограничено состоянием облачного агента, а не кодом local RAG.
+- [data/rag-structured-compare.md](/C:/Users/compadre/Downloads/Projects/AiAdvent/day_28/data/rag-structured-compare.md)
+
+Как проводилось сравнение:
+
+- для `local` и `cloud` использовались одни и те же `10` контрольных вопросов;
+- режим был одинаковый: `mode = rag`, `strategy = structured`, `topK = 3`;
+- retrieval оставался общим и локальным, поэтому сравнивалась именно генерация ответа поверх одного и того же найденного контекста;
+- для каждого вопроса в отчёт сохранялись `status`, `durationMs`, сам ответ модели и блок `Retrieval` с `score`, `title`, `filePath`, `section` и `preview`.
+
+Фрагмент из реального отчёта:
+
+```text
+# Сравнение только rag-structured: local vs cloud
+
+- mode = rag
+- strategy = structured
+- topK = 3
+
+- local success = 10/10, avgDurationMs = 14773
+- cloud success = 10/10, avgDurationMs = 13628
+
+## 3. Что говорится об аденских цистернах в тексте «Аден»?
+
+### Local
+- status = ok
+- durationMs = 17454
+
+### Cloud
+- status = ok
+- durationMs = 25185
+
+Retrieval:
+1. score = 0,8311
+   title = aden
+2. score = 0,8203
+   title = agasfer
+3. score = 0,8086
+   title = aden
+```
+
+Что получилось по `rag-structured`:
+
+- `local`: `10/10` успешных прогонов, среднее время около `14.8` сек
+- `cloud`: `10/10` успешных прогонов, среднее время около `13.6` сек
+
+Вывод по сравнению:
+
+- retrieval у `local` и `cloud` одинаковый, потому что он локальный и использует один и тот же `structured`-индекс;
+- `cloud` в среднем отвечает чуть быстрее;
+- `cloud` чаще формулирует ответ компактнее и строже по найденному контексту;
+- `local` тоже рабочий для задания, но местами отвечает более многословно;
+- если retrieval промахивается, обе модели одинаково упираются в качество найденного контекста, а не в сам provider.
+
+Практический вывод:
+
+- задание про полностью локальный RAG выполнено;
+- локальный сценарий стабилен и пригоден для демонстрации;
+- `cloud` полезен как сравнительный режим, но не нужен для основного локального результата.
 
 ## Что уже проверено
 
 - проект собирается через `build` и `installDist`;
 - `plain --provider local` работает;
 - `plain --provider cloud` работает при доступном облачном агенте;
+- `rag --provider local --strategy structured` работает;
+- `rag --provider cloud --strategy structured` работает при доступном облачном агенте;
 - локальный `Ollama` provider корректно обрабатывает не только обычный JSON-ответ, но и NDJSON/stream-like ответ;
-- evaluation script умеет прогонять оба provider-а и фиксировать ошибки отдельно от успешных ответов.
+- evaluation script умеет прогонять оба provider-а и фиксировать ошибки отдельно от успешных ответов;
+- отдельно выполнено сравнение только по `rag-structured` для `local` и `cloud`.
 
 ## Артефакты
 
@@ -253,6 +327,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run-rag-evaluation.ps1 -Proje
 - `data/index-structured.db`
 - `data/comparison.md`
 - `data/rag-evaluation.md`
+- `data/rag-structured-compare.md`
 
 Документационные файлы:
 
