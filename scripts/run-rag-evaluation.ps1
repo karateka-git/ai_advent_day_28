@@ -215,11 +215,11 @@ function New-QuestionSection {
     $lines.Add("")
 
     foreach ($provider in $Providers) {
-        $lines.Add("### Provider: $provider")
+        $lines.Add("### Provider: ${provider}")
         $lines.Add("")
-        Add-ScenarioBlock -Lines $lines -Title "Plain" -Scenario $ScenarioResults["$provider|plain|"]
-        Add-ScenarioBlock -Lines $lines -Title "RAG Fixed" -Scenario $ScenarioResults["$provider|rag|fixed"]
-        Add-ScenarioBlock -Lines $lines -Title "RAG Structured" -Scenario $ScenarioResults["$provider|rag|structured"]
+        Add-ScenarioBlock -Lines $lines -Title "Plain" -Scenario $ScenarioResults["${provider}|plain|"]
+        Add-ScenarioBlock -Lines $lines -Title "RAG Fixed" -Scenario $ScenarioResults["${provider}|rag|fixed"]
+        Add-ScenarioBlock -Lines $lines -Title "RAG Structured" -Scenario $ScenarioResults["${provider}|rag|structured"]
     }
 
     return [string]::Join("`n", $lines)
@@ -258,7 +258,7 @@ foreach ($question in $questions) {
             -Question $question.question `
             -Provider $provider `
             -Mode "plain"
-        $scenarioResults["$provider|plain|"] = $plainScenario
+        $scenarioResults["${provider}|plain|"] = $plainScenario
 
         $ragFixedScenario = Invoke-AskScenario `
             -WorkingDirectory $ProjectRoot `
@@ -268,7 +268,7 @@ foreach ($question in $questions) {
             -Mode "rag" `
             -Strategy "fixed" `
             -Top $TopK
-        $scenarioResults["$provider|rag|fixed"] = $ragFixedScenario
+        $scenarioResults["${provider}|rag|fixed"] = $ragFixedScenario
 
         $ragStructuredScenario = Invoke-AskScenario `
             -WorkingDirectory $ProjectRoot `
@@ -278,7 +278,7 @@ foreach ($question in $questions) {
             -Mode "rag" `
             -Strategy "structured" `
             -Top $TopK
-        $scenarioResults["$provider|rag|structured"] = $ragStructuredScenario
+        $scenarioResults["${provider}|rag|structured"] = $ragStructuredScenario
 
         if (-not $providerSummary.Contains($provider)) {
             $providerSummary[$provider] = [ordered]@{
@@ -327,7 +327,7 @@ foreach ($provider in $Providers) {
         0
     }
 
-    $headerLines.Add("- $provider: success = $($stats.Success), error = $($stats.Error), avgDurationMs = $averageDuration")
+    $headerLines.Add("- ${provider}: success = $($stats.Success), error = $($stats.Error), avgDurationMs = $averageDuration")
 }
 
 $headerLines.Add("")
