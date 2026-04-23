@@ -17,7 +17,10 @@ import java.nio.charset.StandardCharsets
  */
 class OllamaLlmClient(
     private val httpClient: HttpClient = HttpClient.newHttpClient(),
-    private val json: Json = Json { ignoreUnknownKeys = true },
+    private val json: Json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    },
 ) {
     fun complete(
         baseUrl: String,
