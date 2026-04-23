@@ -1,6 +1,7 @@
 package ru.compadre.indexer.llm
 
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.JsonDecodingException
 import kotlinx.serialization.json.Json
 import ru.compadre.indexer.llm.model.ChatMessage
 import ru.compadre.indexer.llm.model.OllamaChatRequest
@@ -51,7 +52,7 @@ class OllamaLlmClient(
             error(formatHttpError(response.statusCode(), response.body(), model))
         }
 
-        val completion = json.decodeFromString<OllamaChatResponse>(response.body())
+        val completion = decodeCompletion(response.body())
         if (!completion.error.isNullOrBlank()) {
             error("Ollama вернул ошибку: ${completion.error}")
         }
@@ -99,4 +100,21 @@ class OllamaLlmClient(
                 "Ошибка запроса к Ollama API. Статус $statusCode. Тело ответа: $responseBody"
         }
     }
+
+    private fun decodeCompletion(responseBody: String): OllamaChatResponse =
+        try {
+            json.decodeFromString<OllamaChatResponse>(responseBody)
+        } catch (_: JsonDecodingException) {
+            val jsonLines = responseBody
+                .lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toList()
+
+            if (jsonLines.isEmpty()) {
+                error("Ollama вернул пустой ответ.")
+            }
+
+            json.decodeFromString<OllamaChatResponse>(jsonLines.last())
+        }
 }
