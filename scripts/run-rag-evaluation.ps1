@@ -210,7 +210,7 @@ function New-QuestionSection {
     }
     $lines.Add("Ожидаемые источники:")
     foreach ($item in $Question.expectedSources) {
-        $lines.Add("- `$item`")
+        $lines.Add('- `' + $item + '`')
     }
     $lines.Add("")
 
