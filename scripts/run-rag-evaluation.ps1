@@ -85,34 +85,33 @@ function Extract-AnswerBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $match = [regex]::Match(
-        $normalized,
-        'Ответ:\s*(.*?)(?:\r?\nRetrieval-сводка:|$)',
-        [System.Text.RegularExpressions.RegexOptions]::Singleline
-    )
-
-    if ($match.Success) {
-        return $match.Groups[1].Value.Trim()
+    $answerMarker = "Ответ:"
+    $retrievalMarker = "Retrieval-сводка:"
+    $answerStart = $normalized.LastIndexOf($answerMarker)
+    if ($answerStart -lt 0) {
+        return $normalized
     }
 
-    return $normalized
+    $afterAnswer = $normalized.Substring($answerStart + $answerMarker.Length).Trim()
+    $retrievalIndex = $afterAnswer.IndexOf($retrievalMarker)
+    if ($retrievalIndex -ge 0) {
+        return $afterAnswer.Substring(0, $retrievalIndex).Trim()
+    }
+
+    return $afterAnswer.Trim()
 }
 
 function Extract-RetrievalBody {
     param([string]$Output)
 
     $normalized = Remove-LoadingIndicatorArtifacts -Text $Output
-    $match = [regex]::Match(
-        $normalized,
-        'Retrieval-сводка:\s*(.*)$',
-        [System.Text.RegularExpressions.RegexOptions]::Singleline
-    )
-
-    if ($match.Success) {
-        return $match.Groups[1].Value.Trim()
+    $retrievalMarker = "Retrieval-сводка:"
+    $retrievalStart = $normalized.LastIndexOf($retrievalMarker)
+    if ($retrievalStart -lt 0) {
+        return ""
     }
 
-    return ""
+    return $normalized.Substring($retrievalStart + $retrievalMarker.Length).Trim()
 }
 
 function Invoke-AskScenario {
